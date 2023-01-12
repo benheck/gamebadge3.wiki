@@ -13,25 +13,3 @@ As we approach MGC 2023 in Madison, WI (March 31 - Apr 2), @benheck is evolving 
 ## Sample Projects
 
 If you want to jump right in, you can start with one of the sample projects in the `code` folder. Ben has not yet written the game that he's using for the MGC 2023 workshops, however, you will find it in the repository when it's ready. In the meantime, there's another game being worked on by @kenstcyr called Grevious, which you can use as an example to get started. Grevious is a side scrolling space shooter, similar to the Gradius genre.
-
-## Graphics
-
-To understand how to create graphics for your GameBadge 3 games, it's best to start off by watching Ben's overview:
-
-[![](https://img.youtube.com/vi/43q2bR-B3sI/0.jpg)](https://www.youtube.com/watch?v=43q2bR-B3sI)
-
-Some additional things to note:
-* For transparent sprites, the GameBadge 3 uses the 0x0001 by default as the transparency color. If you use the color black in your sprites, it's recommended that you use 0x0000 so the black pixels aren't treated as a transparent.
-* More to come
-
-## Sound
-
-Coming soon
-
-## Reading Button Input
-
-Coming soon
-
-## Game Logic
-
-Coming soon
