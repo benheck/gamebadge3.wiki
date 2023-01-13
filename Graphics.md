@@ -2,9 +2,9 @@
 
 Before jumping into the code for rendering graphics onto the display of gameBadge3, it's important to first run through a few key concepts. Please don't skip over this information - you will eventually get lost if you don't know it.
 
-## The NameTable
+## The Nametable
 
-The first concept to understand is the NameTable. If you're familiar with the NameTable in the NES (Nintendo), you'll find the NameTable implementation in gameBadge3 to be similar, but with a few differences. In short, the NameTable acts as an in-memory display buffer for the screen. 
+The first concept to understand is the nametable. If you're familiar with the nametable in the NES (Nintendo), you'll find the nametable implementation in gameBadge3 to be similar, but with a few differences. In short, the nametable acts as an in-memory display buffer for the screen. 
 
 The physical LCD screen used by gameBadge3 is 240 x 240 pixels, with a 1.3" display. Because the display size is small, gameBadge3 doubles up the size of each pixel it draws  (also referred to as 'chunky' or 'packed' pixels). Therefore, the gameBadge3 screen can display 120 x 120 pixels on the LCD.
 
@@ -12,17 +12,27 @@ gameBadge3 uses tiles that are 8 pixels wide and 8 pixels high. So, with a 120 x
 
 ![](images/screen-tiles.png)
 
-The NameTable is allocated in memory as an array of 32 x 32 words (1 word = 2 bytes). This means that you can buffer 32 tiles (256 pixels) horizontally and vertically in the NameTable. Because the screen displays 15 x 15 tiles and the NameTable stores 32 x 32 tiles, there's enough room in the NameTable for four full screens of tiles (2 full screens horizontally, and 2 full screens vertically), with 2 rows and columns left over in the buffer.
+The nametable is allocated in memory as an array of 32 x 32 words (1 word = 2 bytes). This means that you can buffer 32 tiles (256 pixels) horizontally and vertically in the nametable. Because the screen displays 15 x 15 tiles and the nametable stores 32 x 32 tiles, there's enough room in the nametable for four full screens of tiles (2 full screens horizontally, and 2 full screens vertically), with 2 rows and columns left over in the buffer.
 
 ![](images/nametable-screens.png)
 
-> **Note**: You might be wondering why the NameTable is 32 x 32 tiles. Wouldn't it make more sense for it to be 30 x 30 tiles, instead, so it's aligned to 2 x 2 full screens? That may make sense from a practical standpoint, but by aligning the array boundary to a multiple of 8, bitwise operators can be used in the drawing algorithms, which are faster and more CPU efficient than the arithmetic operators in C++.
+> **Note**: You might be wondering why the nametable is 32 x 32 tiles. Wouldn't it make more sense for it to be 30 x 30 tiles, so it's aligned to 2 x 2 full screens? That may make sense from a practical standpoint, but by aligning the array boundary to a multiple of 8, bitwise operators can be used in the drawing algorithms, which are faster and more CPU efficient than the arithmetic operators in C++.
 
-To understand why four screens of graphics are buffered in the NameTable, you next need to know about the viewport.
+To understand why four screens of graphics are buffered in the nametable, you next need to know about the viewport.
 
 ## The Viewport (Window)
 
- To be added...
+The viewport represents the portion of the nametable that's displayed on the LCD screen.  Recall that the nametable is 32  x 32 tiles. However, the LCD screen can only display 15 x 15 tiles. So, the viewport is what determines which portion of the nametable is drawn on the LCD. In this manner, you can think of the viewport as a window into nametable. In reality, it's a bit more complicated than that, but you'll read more about that in the section on status bars.
+
+When you set the viewport, you specify the **pixel** coordinate (not the tile coordinate) where the upper-left corner of the viewport window overlaps with the nametable. For example, if you were to set the viewport to (0, 0), gameBadge3 will fill the screen with a 120-pixel square that consists of the tiles in nametable at x = 0, y = 0:
+
+![](images/viewport0-0.png)
+
+When you move the viewport to a different location, the tiles in the nametable at the new location are then displayed. In the following example, the viewport has now been moved to (50, 0). Note that the viewport now starts in the middle of a tile, so only partial tiles are displayed along the left and right edges. 
+
+![](images/viewport50-0.png) 
+
+By incrementing the viewport location one pixel at a time, you can achieve smooth scrolling for the backgrounds in your games. While the illustration above shows how to achieve horizontal scrolling, you're not limited to only the x-axis. You can just as easily achieve vertical and diagonal scrolling by adjusting the Y coordinate of the viewport.
 
 ## For More Information...
 
@@ -30,26 +40,21 @@ If you want to dig into this further, take the time to watch Ben's overview of h
 
 [![](https://img.youtube.com/vi/43q2bR-B3sI/0.jpg)](https://www.youtube.com/watch?v=43q2bR-B3sI)
 
-Some additional things to note:
+# Creating Your Graphics
 
-* For transparent sprites, the GameBadge 3 uses the 0x0001 by default as the transparency color. If you use the color black in your sprites, it's recommended that you use 0x0000 so the black pixels aren't treated as a transparent.
-* More to come...
+When creating graphics for your game, we recommend using [YY-CHR](https://w.atwiki.jp/yychr/). gameBadge3 is modeled after NES-style graphics, so compatibility with YY-CHR's graphics format is built in.
 
-# Creating Graphics
+The graphics for gameBadge3 are stored in 3 separate files:
 
-When creating graphics for your game, we recommend using [YY-CHR](https://w.atwiki.jp/yychr/). GameBadge3 is modeled after NES-style graphics, so compatibility with YY-CHR's graphics format is built in.
-
-The graphics for GameBadge3 are stored in 3 separate files:
-
-* **RGB file (.PAL)** - Contains the entire set of possible colors that each palette can contain. There are 64 colors in total, which can be mixed and matched to be used in each palette. 
-* **Palette file (.DAT)** - Defines which colors from the RGB file are in each palette set. You can define 8 palette sets in total in this file, each with 4 unique colors.
-* **Pattern file (.NES)** - The pixel data for each tile and sprite used in your game. Pixels are 2-bits each, and these 2 bits are mapped to one of the four colors in the palette set you're using.
+* **RGB file (.PAL)** - Contains the entire set of possible colors that each color palette can contain. You can define 64 colors in total, and those colors can be mixed and matched into different palettes. 
+* **Palette file (.DAT)** - Defines which colors from the RGB file are in each palette set. You can define 8 palette sets per file, each with 4 colors.
+* **Pattern file (.NES)** - Contains the pixel data for each tile and sprite used in your game. Pixels are 2-bits each, and these 2 bits are mapped to one of the four colors in the palette set you're using.
 
 The following image shows which pieces of the YY-CHR editor are exported into each of these files:
 
 ![](images/yy-chr-files.png)
 
-
+YY-CHR does provide primitive pixel art capabilities. You can draw your tiles and sprites directly in YY-CHR, or use a different image editing program and import them.
 
 # Loading Graphics
 
@@ -63,13 +68,13 @@ loadPattern("moonforce.nes", 0, 512);	// Load the patterns last
 
 After the pattern file is initially loaded, it can later be swapped out and re-loaded with a different pattern mid-game. This will enable you to use different tiles and sprites throughout your game. To load a different pattern file, just call the `loadPattern()` function again.
 
-> 
-
 # Drawing Tiles
 
-To draw a tile to the screen, the `drawTile()` function is used. When calling this function, you need to specify 3 things - (1) which tile you want to draw, (2) where in the name table you want it drawn at, and (3) which color palette to use.
+To draw a tile to the screen, call the `drawTile()` function. When calling this function, you need to specify 3 things - (1) which tile you want to draw, (2) where in the nametable you want it drawn at, and (3) which color palette to use.
 
-The syntax to use is as follows:
+> **Reminder**: As discussed earlier, tiles are drawn to the nametable directly. Once they're drawn to the nametable, the viewport will determine which tiles are displayed on the screen.
+
+The syntax for the `drawTile()` function is as follows:
 
 ```c++
 drawTile(int tileX, int tileY, uint16_t patternX, uint16_t patternY, char whatPalette);
@@ -77,21 +82,73 @@ drawTile(int tileX, int tileY, uint16_t patternX, uint16_t patternY, char whatPa
 
 Here's what each parameter means:
 
-* `tileX` - the X position of the tile grid in the name table, where the tile should be drawn.
-* `tileY` - the Y position of the tile grid in the name table, where the tile should be drawn
-* `patternX` - the X position of the tile grid in the pattern file
-* `patternY` - the Y position of the tile grid in the pattern file
-* `whatPalette` - the zero-based index of the palette the use from the palette file
+* `tileX` - the X position of where to draw the tile in the nametable (0 - 31)
+* `tileY` - the Y position of where to draw the tile in the nametable (0 - 31)
+* `patternX` - the X location of the tile you're drawing from the pattern file (0 - 15)
+* `patternY` - the Y location of the tile you're drawing from the pattern file (0 - 31)
+* `whatPalette` - the zero-based index of the palette to use from the palette file (0 - 7)
 
-For example, if you want to draw the tile at position (10, 1) in the pattern file onto the screen at position (1, 1) with the first color palette, you would use the following code:
+For example, if you want to draw the tile at position (10, 1) in the pattern file onto the nametable at position (1, 1) with the first color palette, you would use the following code:
 
 ```c++
-// Draw the tile at (10, 1) in the pattern file to the upper-left position of
-// the screen buffer
 drawTile(1, 1, 10, 1, 0); 
 ```
 
 ![](images/drawtile.png)
 
+If you want to clear the tiles in a portion of the nametable (or fill the nametable with a particular tile), you can use the `fillTiles()` function. Here's the syntax:
+
+```c++
+fillTiles(int startX, int StartY, int endX, int endY, uint16_t whatTile, char whatPalette);
+```
+
+The `startX`, `startY`, `endX`, and `endY` parameters boundaries of the location in the nametable that you'll either fill or clear. To clear the entire nametable with the background color, you would use:
+
+```c++
+fillTiles(0, 0, 32, 32, 0, 0);
+```
+
+To fill the nametable (instead of clearing it), set the `whatTile` parameter to the index of the tile in the pattern file that you want to use fill the nametable with. The `whatPalette` parameter is going to determine which palette set is used when drawing the tile (0 - 7).
+
+Once your tiles are drawn to the nametable, the position of the viewport window will determine what's drawn to the screen. To set the viewport position, use the `setWindow()` function. This function uses the following syntax:
+
+```c++
+setWindow(uint8_t x, uint8_t y);
+```
+
+The parameters `x` and `y` refer to the pixel location in the nametable that the viewport should be set at. The gameBadge3 game library sets the viewport position at (0, 0) by default. You can just called `setWindow()` when you're ready to change it (for example, if you want to scroll the screen). The following sample code sets the viewport to (1, 0), which effectively scrolls the window horizontally to the right by one pixel:
+
+```c++
+setWindow(1, 0);
+```
+
 # Drawing Sprites
 
+Unlike tiles, sprites are drawn to a separate memory buffer instead of the nametable. When a frame is drawn to the screen, the tiles and sprites are merged together. This approach enables you to independently control sprites without having to redraw the tiles underneath of them.
+
+To draw a sprite, use the `drawSprite()` function. This function uses the following syntax:
+
+```c++
+drawSprite(int xPos, int yPos, uint16_t tileX, uint16_t tileY, uint16_t xWide, uint16_t yHigh, uint8_t whichPalette, bool hFlip, bool vFlip);
+```
+
+Here's what each parameter means:
+
+* `xPos` - the X coordinate to draw the sprite on the screen, in pixels (0 - 119)
+* `yPos` - the Y coordinate to draw the sprite on the screen, in pixels (0 - 119)
+* `tileX` - the X index of the tile that the sprite is stored at in the pattern file (0 - 15)
+* `tileY` - the Y index of the tile that the sprite is stored at in the pattern file (0 - 31)
+* `xWide` - the width of the sprite, specified as a number of tiles
+* `yHigh` - the height of the sprite, specified as a number of tiles
+* `whichPalette` - zero-based index to the palette set used for coloring the sprite (0 - 7)
+* `hFlip` - if true, the sprite will be flipped horizontally
+* `vFlip` - if true, the sprite will be flipped vertically
+
+Some additional things to note:
+
+* For transparent sprites, the GameBadge 3 uses the 0x0001 by default as the transparency color. If you use the color black in your sprites, it's recommended that you use 0x0000 so the black pixels aren't treated as a transparent.
+* More to come...
+
+# Drawing Text
+
+TBA...
