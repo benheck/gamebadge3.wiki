@@ -122,11 +122,29 @@ The parameters `x` and `y` refer to the pixel location in the nametable that the
 setWindow(1, 0);
 ```
 
-# Drawing Sprites
+# Working with Sprites
+
+Sprites are graphical elements that are different from tiles. Whereas tiles are intended to stay in place within the viewport (for example, background graphics), sprites are intended to move around the viewport and interact with tiles and other sprites.
+
+## Sprite Sizing Guidelines
+
+In gameBadge3, sprites are composed of a grid of one or more tiles from the pattern file. For example, if you have a 16px x 16px sprite, it will take up 4 tiles worth of space (2 x 2):
+
+![](images/sprite-example.png)
+
+Technically, sprites can be up to 16 tiles wide and 32 tiles high. A sprite of that size is impractical, however, as it would occupy the entire pattern file and pattern buffer with just one sprite. Realistically, your sprites are likely going to be 2 - 4 tiles in size, depending on your game.
+
+## Transparency
+
+gameBadge3 does support transparent sprites. To make a transparent sprite, you must color your sprite so that all the pixels that you want to be transparent use the color 0x0001. Because an entire sprite is drawn with a single palette, this means that the transparency color (0x0001) will take up one of the four colors in your sprite's palette set. Therefore, the implication of using sprite transparency is that you can only use 3 colors for your sprite.
+
+> **Note**: 0x0001 is only a small fraction lighter than the color black. It's used as the transparency color in gameBadge3 because it's not likely that anyone will use it for their graphics. If you want to use the color black in your sprites, you would normally use 0x0000.
+
+## Drawing Sprites to the Screen
 
 Unlike tiles, sprites are drawn to a separate memory buffer instead of the nametable. When a frame is drawn to the screen, the tiles and sprites are merged together. This approach enables you to independently control sprites without having to redraw the tiles underneath of them.
 
-To draw a sprite, use the `drawSprite()` function. This function uses the following syntax:
+To draw a sprite, you should use the `drawSprite()` function. This function has the following syntax:
 
 ```c++
 drawSprite(int xPos, int yPos, uint16_t tileX, uint16_t tileY, uint16_t xWide, uint16_t yHigh, uint8_t whichPalette, bool hFlip, bool vFlip);
@@ -144,10 +162,21 @@ Here's what each parameter means:
 * `hFlip` - if true, the sprite will be flipped horizontally
 * `vFlip` - if true, the sprite will be flipped vertically
 
-Some additional things to note:
+## Sprite Flipping
 
-* For transparent sprites, the GameBadge 3 uses the 0x0001 by default as the transparency color. If you use the color black in your sprites, it's recommended that you use 0x0000 so the black pixels aren't treated as a transparent.
-* More to come...
+The gameBadge3 game library supports both horizontal and vertical sprite flipping. Flipping a sprite horizontally or vertically is as simple as passing a Boolean parameter into the function that you use to draw the sprite (see previous section).
+
+## Clearing Sprites
+
+To clear the sprites from the sprite buffer, each pixel of the sprite must be replaced with the transparency color (0x0001). There's a function built into the game library to do this:
+
+```c++
+clearSprite();
+```
+
+Please note that the sprite buffer is cleared automatically as each frame is drawn, so there's no need to clear the buffer in an ongoing basis within your game. It is, however, recommended that you run `clearSprite();` in your `setup1()` function, to make sure there's no leftover garbage data in the sprite buffer that may get accidentally drawn to the screen when your game first starts. In theory, that shouldn't be necessary - but it's a quick call to make and it's only running at the start of the game, so it's best to run it just in case.
+
+> **Note**: If you want to hide a sprite or just not display it on the screen, there's no need to remove it. Because all sprites are redrawn every game frame, you would just use your game logic to avoid calling the`drawSprite()` function.
 
 # Drawing Text
 
