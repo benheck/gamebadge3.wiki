@@ -85,7 +85,7 @@ Here's what each parameter means:
 * `tileX` - the X position of where to draw the tile in the nametable (0 - 31)
 * `tileY` - the Y position of where to draw the tile in the nametable (0 - 31)
 * `patternX` - the X location of the tile you're drawing from the pattern file (0 - 15)
-* `patternY` - the Y location of the tile you're drawing from the pattern file (0 - 31)
+* `patternY` - the Y location of the tile you're drawing from the pattern file (0 - 63)
 * `whatPalette` - the zero-based index of the palette to use from the palette file (0 - 7)
 
 For example, if you want to draw the tile at position (10, 1) in the pattern file onto the nametable at position (1, 1) with the first color palette, you would use the following code:
@@ -132,7 +132,7 @@ In gameBadge3, sprites are composed of a grid of one or more tiles from the patt
 
 ![](images/sprite-example.png)
 
-Technically, sprites can be up to 16 tiles wide and 32 tiles high. A sprite of that size is impractical, however, as it would occupy the entire pattern file and pattern buffer with just one sprite. Realistically, your sprites are likely going to be 2 - 4 tiles in size, depending on your game.
+Technically, sprites can be up to 16 tiles wide and 64 tiles high. A sprite of that size is impractical, however, as it would occupy the entire pattern file and pattern buffer with just one sprite. Realistically, your sprites are likely going to be 2 - 4 tiles in size, depending on your game.
 
 ## Transparency
 
@@ -155,7 +155,7 @@ Here's what each parameter means:
 * `xPos` - the X coordinate to draw the sprite on the screen, in pixels (0 - 119)
 * `yPos` - the Y coordinate to draw the sprite on the screen, in pixels (0 - 119)
 * `tileX` - the X index of the tile that the sprite is stored at in the pattern file (0 - 15)
-* `tileY` - the Y index of the tile that the sprite is stored at in the pattern file (0 - 31)
+* `tileY` - the Y index of the tile that the sprite is stored at in the pattern file (0 - 63)
 * `xWide` - the width of the sprite, specified as a number of tiles
 * `yHigh` - the height of the sprite, specified as a number of tiles
 * `whichPalette` - zero-based index to the palette set used for coloring the sprite (0 - 7)
