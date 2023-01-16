@@ -232,6 +232,14 @@ void setTextMargins(int left, int right);
 
 The `left` and `right` parameters represent the left and right side margins that word wrapping will overflow on. Note that these values use tile column numbers, not pixels. The default values are set to `left = 0` and `right = 14`, which will wrap text on the screen edges.
 
-## Clearing Your Text
+## Limitations
+
+When drawing text, there are a couple of limitations that you should be aware of.
+
+### Clearing Your Text
 
 At this time, there is no built-in capability for clearing the text you display on the screen. Because the text is displayed directly to the nametable, the tiles that were previously underneath the text is overwritten. Therefore, if you want to clear the text you're displaying, you will need to keep track of which tiles are displayed in the space that you're rendering the text in your game code. Then, to clear the text, you would call the `drawTile()` function to restore each tile back over top the text.
+
+### Font Palettes
+
+Currently, all fonts are displayed using the first palette set in your palette (.DAT) file. Please be aware of this as you're designing your fonts. It may make sense for you to designate your first palette as the "font palette" due to this limitation.
