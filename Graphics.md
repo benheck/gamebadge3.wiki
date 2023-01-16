@@ -178,6 +178,60 @@ Please note that the sprite buffer is cleared automatically as each frame is dra
 
 > **Note**: If you want to hide a sprite or just not display it on the screen, there's no need to remove it. Because all sprites are redrawn every game frame, you would just use your game logic to avoid calling the`drawSprite()` function.
 
-# Drawing Text
+# Displaying Text
 
-TBA...
+Another built-in feature of gameBadge3 is the ability to display text on the screen. Text display works slightly differently than sprites. Rather than being drawn to a buffer, text characters are drawn directly onto the nametable, replacing the tiles that are underneath. This results in a couple of nuances that you need to be aware of when working with text, which are covered in this section.
+
+## Creating Your Fonts
+
+The fonts for gameBadge3 text rendering are stored in the same pattern file as your tiles and sprites. There's a default set of fonts in the `patterns\basefont.nes` file, which you can copy into the pattern file for your own game (YY-CHR supports standard copy and paste commands between multiple pattern files).
+
+![](images/default-fonts.png)
+
+When modifying these fonts or creating your own, be sure to use a different tile for each font character, as demonstrated in the included fonts. gameBadge3 does not have font kerning, so all text displayed to the screen uses fixed-width characters.
+
+By default, the font set starts at tile index 32 in the pattern file (x = 0, y = 2). You do have the option of changing this index, so you can place your fonts anywhere you'd like in your pattern file, as long as the fonts are all kept together in one block of 96 consecutive tiles. Be sure to follow standard ASCII ordering for your custom font characters. Refer to [an ASCII Table](https://www.asciitable.com/) if you're not sure what the order is.
+
+If you place your fonts at a different starting index in the pattern file, you'll need to call the following function during `setup()` to make sure the font rendering algorithms use the correct offset:
+
+```c++
+// Set the starting font index to 928 (x=0, y=58 in the pattern file)
+setASCIIbase(928);
+```
+
+## Drawing Text to the Screen
+
+To draw text to the screen, you'll need to call the `drawText()` function:
+
+```c++
+void drawText(const char *text, uint8_t x, uint8_t y, bool doWrap = false);
+```
+
+Here's what each parameter means:
+
+* `text` - the null-terminated text string that you want to draw
+* `x` - the vertical tile position in the nametable that you want to draw the text at (0 - 31)
+* `y` - the horizontal tile position in the nametable that you want to draw the text at (0 - 31)
+* `doWrap` - set to `true` if you want to use word wrapping. The default is `false`.
+
+The following example will draw "GAME OVER" in the center of the screen, without word wrapping:
+
+```c++
+drawText("GAME OVER", 3, 7);
+```
+
+![](images/game-over.png)
+
+## Word Wrap
+
+If you choose to word-wrap your text, you can adjust the margins used for wrapping by calling the `setTextMargins()` function during `setup()`.
+
+```c++
+void setTextMargins(int left, int right);
+```
+
+The `left` and `right` parameters represent the left and right side margins that word wrapping will overflow on. Note that these values use tile column numbers, not pixels. The default values are set to `left = 0` and `right = 14`, which will wrap text on the screen edges.
+
+## Clearing Your Text
+
+At this time, there is no built-in capability for clearing the text you display on the screen. Because the text is displayed directly to the nametable, the tiles that were previously underneath the text is overwritten. Therefore, if you want to clear the text you're displaying, you will need to keep track of which tiles are displayed in the space that you're rendering the text in your game code. Then, to clear the text, you would call the `drawTile()` function to restore each tile back over top the text.
