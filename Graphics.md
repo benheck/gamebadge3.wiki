@@ -68,7 +68,7 @@ loadPattern("moonforce.nes", 0, 512);	// Load the patterns last
 
 After the pattern file is initially loaded, it can later be swapped out and re-loaded with a different pattern mid-game. This will enable you to use different tiles and sprites throughout your game. To load a different pattern file, just call the `loadPattern()` function again.
 
-# Drawing Tiles
+# Working with Tiles
 
 To draw a tile to the screen, call the `drawTile()` function. When calling this function, you need to specify 3 things - (1) which tile you want to draw, (2) where in the nametable you want it drawn at, and (3) which color palette to use.
 
@@ -110,16 +110,101 @@ fillTiles(0, 0, 32, 32, 0, 0);
 
 To fill the nametable (instead of clearing it), set the `whatTile` parameter to the index of the tile in the pattern file that you want to use fill the nametable with. The `whatPalette` parameter is going to determine which palette set is used when drawing the tile (0 - 7).
 
-Once your tiles are drawn to the nametable, the position of the viewport window will determine what's drawn to the screen. To set the viewport position, use the `setWindow()` function. This function uses the following syntax:
+## Scrolling the Screen
+
+Once your tiles are drawn to the nametable, the position of the viewport window will determine what's drawn to the screen, as discussed earlier. To set the viewport position, use the `setWindow()` function. This function uses the following syntax:
 
 ```c++
 setWindow(uint8_t x, uint8_t y);
 ```
 
-The parameters `x` and `y` refer to the pixel location in the nametable that the viewport should be set at. The gameBadge3 game library sets the viewport position at (0, 0) by default. You can just called `setWindow()` when you're ready to change it (for example, if you want to scroll the screen). The following sample code sets the viewport to (1, 0), which effectively scrolls the window horizontally to the right by one pixel:
+The `x` and `y` parameters refer to the pixel location in the nametable that the viewport should be set at. The gameBadge3 game library sets the viewport position at (0, 0) by default. You can just called `setWindow()` when you're ready to change it (for example, if you want to scroll the screen). The following sample code sets the viewport to (1, 0), which effectively scrolls the window horizontally to the right by one pixel:
 
 ```c++
 setWindow(1, 0);
+```
+
+## Freezing a Row of Tiles (Status Bars)
+
+The gameBadge3 game library has the ability to freeze a row of tiles. When you freeze these tiles, they will be locked to a portion of the nametable and will not be scrolled or changed when you move the viewport around. You can use this technique to create persistent status bars within your game.
+
+To set up row freezing, there are three things you need to do - (1) update the jump list, (2) freeze the row, and (3) define the sprite boundary.
+
+### Update the Jump List
+
+To determine which tiles are displayed in the frozen row, there's an internal array called the 'jump list', which maps the frozen row to a row in the nametable that you define. The contents of the row that you're pointing to will be displayed in the frozen row. As you can see in the following example, the tiles displayed at the top of the screen are actually stored in row 17 of the nametable:
+
+![](images/row-freeze.png)
+
+To add the row to the jump list, you will call the `setWinYJump` function in the `setup1()` function of your game.
+
+```c++
+void setWinYjump(int jumpFrom, int nextRow);
+```
+
+The `jumpFrom` parameter should be the zero-based index of the row that's frozen on the screen. The `nextRow` parameter will be the zero-based row number in the nametable, whose contents will be displayed. For example, to implement the example above, you would use the following:
+
+```c++
+void setup1() {
+    ...
+    
+    setWinYjump(0, 16);
+    
+    ...
+}
+```
+
+### Freeze the Row
+
+If you were to run your code now, you would notice that the proper tiles are showing in the frozen row, but the tiles in that row still scroll when the viewport changes. Therefore, you will need to tell the game library to freeze that row and not scroll it with the rest of the viewport. For this, you use the `setWindowSlice()` function.
+
+```c++
+void setWindowSlice(int whichRow, uint8_t x);
+```
+
+Here's what each parameter means:
+
+* `whichRow` - the zero-based index of the row in the nametable that you want to freeze. Note, this is not the screen row you're freezing, but rather the nametable row. The valid range is 0 - 63.
+* `x` - the column pixel that the row is frozen on. In most cases, this will be set to 0. The valid range is 0 - 255.
+
+You'll need to call the `setWindowSlice()` function every time the viewport changes, after your call to `setWindow()` to move your viewport. So, if you're changing the viewport each frame, you'll need to call `setWindowSlice` each frame, as well. For example, the following snippet of code is called every game frame to scroll the screen horizontally. You'll notice that immediately after moving the viewport, `setWindowSlice` is called to freeze the row.
+
+```c++
+void gameFrame() { 
+    ...
+
+    setWindow(screenX, 0);
+    setWindowSlice(16, 0);
+    
+    ...
+}
+```
+
+### Define the Sprite Boundary
+
+At this point, the static row should be frozen while the rest of your viewport can move around the nametable freely. However, you'll notice that sprites can still draw over your frozen row of tiles. To prevent this from happening, you need to change the sprite boundary using the `setSpriteWindow()` function. Any sprites drawn outside of this boundary will not be displayed.
+
+```c++
+void setSpriteWindow(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1);
+```
+
+The input parameters to this function are the starting and ending pixel-based coordinates of where sprites are allowed to draw on the screen.
+
+* `x0` - Upper left X-coordinate of the sprite boundary. Valid values are 0 - 119.
+* `y0` - Upper-left Y-coordinate of the sprite boundary. Valid values are 0 - 119.
+* `x1` - Lower-right X-coordinate of the sprite boundary. Valid values are 0 - 119.
+* `y1` - Lower-right Y-coordinate of the sprite boundary. Valid values are 0 - 119.
+
+You will need to call the `setSpriteWindow` function during each game frame. For example, if you are using single frozen row at the top of the screen, you would use the following snippet to ensure that sprites can't draw over it:
+
+```c++
+void gameFrame() {
+	...
+    setWindow(screenX, 0);
+    setWindowSlice(16, 0);
+    setSpriteWindow(0, 16, 119, 119); 
+    ...
+}
 ```
 
 # Working with Sprites
